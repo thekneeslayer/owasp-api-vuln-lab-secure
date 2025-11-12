@@ -24,24 +24,46 @@ public class AccountController {
         this.users = users;
     }
 
-    // VULNERABILITY(API1: BOLA) - no check whether account belongs to caller
+    //removed VULNERABILITY(API1: BOLA) - no check whether account belongs to caller
     @GetMapping("/{id}/balance")
-    public Double balance(@PathVariable Long id) {
+    public ResponseEntity<?> balance(@PathVariable("id") Long id, Authentication auth) {
         Account a = accounts.findById(id).orElseThrow(() -> new RuntimeException("Account not found"));
-        return a.getBalance();
+
+        // Find the logged-in user
+        AppUser me = users.findByUsername(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));        
+
+        // Ownership check — only owner or admin can view
+        if (!a.getOwnerUserId().equals(me.getId()) && !"ADMIN".equalsIgnoreCase(me.getRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+        }
+        
+        return ResponseEntity.ok(Map.of("balance", a.getBalance()));
     }
 
     // VULNERABILITY(API4: Unrestricted Resource Consumption) - no rate limiting on transfer
-    // VULNERABILITY(API5/1): no authorization check on owner
+    //removed VULNERABILITY(API5/1): no authorization check on owner
     @PostMapping("/{id}/transfer")
-    public ResponseEntity<?> transfer(@PathVariable Long id, @RequestParam Double amount) {
+    public ResponseEntity<?> transfer(@PathVariable("id") Long id, @RequestParam Double amount, Authentication auth) {
         Account a = accounts.findById(id).orElseThrow(() -> new RuntimeException("Account not found"));
+        AppUser me = users.findByUsername(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Enforce resource ownership
+        if (!a.getOwnerUserId().equals(me.getId()) && !"ADMIN".equalsIgnoreCase(me.getRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+        }
+
+        // Basic input check (prevent negative transfers)
+        if (amount <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid transfer amount"));
+        }
+
         a.setBalance(a.getBalance() - amount);
         accounts.save(a);
-        Map<String, Object> response = new HashMap<>();
-        response.put("status", "ok");
-        response.put("remaining", a.getBalance());
-        return ResponseEntity.ok(response);
+
+        return ResponseEntity.ok(Map.of(
+                "status", "ok",
+                "remaining", a.getBalance()
+        ));
     }
 
     // Safe-ish helper to view my accounts (still leaks more than needed)

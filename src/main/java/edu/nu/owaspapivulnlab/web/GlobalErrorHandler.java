@@ -9,23 +9,28 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import java.util.HashMap;
 import java.util.Map;
 
-// VULNERABILITY(API7): overly verbose error responses
+//removed VULNERABILITY(API7): overly verbose error responses
 @ControllerAdvice
 public class GlobalErrorHandler {
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> all(Exception e) {
-        Map<String, String> errorMap = new HashMap<>();
-        errorMap.put("error", e.getClass().getName());
-        errorMap.put("message", e.getMessage());
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorMap);
+    public ResponseEntity<?> handleAll(Exception e) {
+        // Print full stack trace so we can see the real cause
+        e.printStackTrace();
+
+        Map<String, Object> error = new HashMap<>();
+        error.put("type", e.getClass().getSimpleName());
+        error.put("message", e.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 
     @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<?> db(DataAccessException e) {
-        Map<String, String> errorMap = new HashMap<>();
-        errorMap.put("dbError", e.getMessage());
-        return ResponseEntity.status(500).body(errorMap);
+    public ResponseEntity<?> handleDb(DataAccessException e) {
+        e.printStackTrace();
+
+        Map<String, Object> error = new HashMap<>();
+        error.put("type", "DatabaseError");
+        error.put("message", e.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 }

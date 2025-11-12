@@ -1,5 +1,6 @@
 package edu.nu.owaspapivulnlab.web;
 
+import org.springframework.security.core.Authentication;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,8 +22,22 @@ public class UserController {
 
     // VULNERABILITY(API1: BOLA/IDOR) - no ownership check, any authenticated OR anonymous GET (due to SecurityConfig) can fetch any user
     @GetMapping("/{id}")
-    public AppUser get(@PathVariable Long id) {
-        return users.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+    public ResponseEntity<?> get(@PathVariable("id") Long id, Authentication auth) {
+        AppUser me = users.findByUsername(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+        AppUser target = users.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Only allow self or admin
+        if (!target.getId().equals(me.getId()) && !"ADMIN".equalsIgnoreCase(me.getRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+        }
+
+        // Don’t expose sensitive fields (Task 4 hint)
+        Map<String, Object> safeUser = new HashMap<>();
+        safeUser.put("id", target.getId());
+        safeUser.put("username", target.getUsername());
+        safeUser.put("email", target.getEmail());
+
+        return ResponseEntity.ok(safeUser);
     }
 
     // VULNERABILITY(API6: Mass Assignment) - binds role/isAdmin from client
@@ -45,10 +60,16 @@ public class UserController {
 
     // VULNERABILITY(API5: Broken Function Level Authorization) - allows regular users to delete anyone
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
-        users.deleteById(id);
-        Map<String, String> response = new HashMap<>();
-        response.put("status", "deleted");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<?> delete(@PathVariable("id") Long id, Authentication auth) {
+        AppUser me = users.findByUsername(auth.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+        AppUser target = users.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Only admins can delete other users
+        if (!"ADMIN".equalsIgnoreCase(me.getRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Only admins can delete users"));
+        }
+
+        users.delete(target);
+        return ResponseEntity.ok(Map.of("status", "deleted", "userId", id));
     }
 }
