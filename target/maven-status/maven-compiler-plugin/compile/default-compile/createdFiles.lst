@@ -9,9 +9,9 @@ edu\nu\owaspapivulnlab\web\AuthController.class
 edu\nu\owaspapivulnlab\config\SecurityConfig.class
 edu\nu\owaspapivulnlab\web\GlobalErrorHandler.class
 edu\nu\owaspapivulnlab\repo\AppUserRepository.class
-edu\nu\owaspapivulnlab\config\SecurityConfig$JwtFilter.class
 edu\nu\owaspapivulnlab\model\Account$AccountBuilder.class
 edu\nu\owaspapivulnlab\OwaspApiVulnLabApplication.class
+edu\nu\owaspapivulnlab\config\SecurityConfig$JwtAuthFilter.class
 edu\nu\owaspapivulnlab\model\Account.class
 edu\nu\owaspapivulnlab\model\AppUser$AppUserBuilder.class
 edu\nu\owaspapivulnlab\web\AdminController.class

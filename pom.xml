@@ -7,11 +7,15 @@
   <version>0.0.1-SNAPSHOT</version>
   <name>owasp-api-vuln-lab</name>
   <description>Intentionally vulnerable Spring Boot API lab (OWASP API Top 10) with JWT</description>
+
+  <!-- global properties-->
   <properties>
     <java.version>17</java.version>
     <spring.boot.version>3.3.4</spring.boot.version>
     <jjwt.version>0.11.5</jjwt.version>
   </properties>
+
+  <!--dependency mgmt using Spring Boot  BOM-->
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -90,6 +94,8 @@
       <version>8.15.0</version>
     </dependency>
   </dependencies>
+
+  
   <build>
     <plugins>
       <plugin>
